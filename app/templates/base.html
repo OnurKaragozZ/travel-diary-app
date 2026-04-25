@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Türkiye Gezi Defteri{% endblock %}</title>
+    <meta name="description" content="Türkiye'deki şehirlerinizi, anılarınızı ve gezilerinizi takip edin.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    {% block head %}{% endblock %}
+</head>
+<body class="modern-bg">
+
+    <!-- Ambient Orbs -->
+    <div class="ambient-orb orb-1" aria-hidden="true"></div>
+    <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+    <!-- ── Navigation ── -->
+    <header class="d-flex justify-content-center pt-4 no-select no-print" style="position: relative; z-index: 1000;">
+        <nav class="modern-nav">
+            <!-- Brand -->
+            <a class="nav-brand" href="{{ url_for('main.index') }}" title="Ana Sayfa">
+                <div class="brand-icon">🌍</div>
+                <span class="brand-text">Gezi Defteri</span>
+            </a>
+
+            <div class="nav-divider"></div>
+
+            <!-- Main Links -->
+            <div class="nav-links">
+                <a href="{{ url_for('main.index') }}" class="nav-link {{ 'active' if request.path == url_for('main.index') }}" title="Harita">
+                    <span class="icon">🗺️</span> <span class="text">Harita</span>
+                </a>
+                <a href="{{ url_for('main.memories') }}" class="nav-link {{ 'active' if request.path == url_for('main.memories') }}" title="Anı Duvarı">
+                    <span class="icon">🖼️</span> <span class="text">Anı Duvarı</span>
+                </a>
+                <a href="{{ url_for('main.dashboard') }}" class="nav-link {{ 'active' if request.path == url_for('main.dashboard') }}" title="İstatistikler">
+                    <span class="icon">📊</span> <span class="text">İstatistikler</span>
+                </a>
+                <a href="{{ url_for('main.timeline') }}" class="nav-link {{ 'active' if request.path == url_for('main.timeline') }}" title="Zaman Şeridi">
+                    <span class="icon">⏳</span> <span class="text">Zaman Şeridi</span>
+                </a>
+                <a href="{{ url_for('capsules.capsule_list') }}" class="nav-link {{ 'active' if request.path.startswith('/capsules') }}" title="Zaman Kapsülü">
+                    <span class="icon">🔮</span> <span class="text">Kapsül</span>
+                </a>
+            </div>
+
+            <div class="nav-divider d-none d-sm-block"></div>
+
+            <!-- User Area -->
+            <div class="nav-user-area">
+                {% if current_user.is_authenticated %}
+                    <div class="user-info d-none d-lg-flex">
+                        <span class="username">{{ current_user.username }}</span>
+                    </div>
+                    <a href="{{ url_for('auth.logout') }}" class="nav-btn-logout" title="Çıkış Yap">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="nav-link">Giriş</a>
+                    <a href="{{ url_for('auth.register') }}" class="nav-btn-action">Kayıt Ol</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    <style>
+    /* ── Modern Unified Navbar ────────────────────── */
+    .modern-nav {
+        background: rgba(14, 16, 24, 0.4);
+        backdrop-filter: blur(24px) saturate(150%);
+        -webkit-backdrop-filter: blur(24px) saturate(150%);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 100px;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        transition: all 0.3s ease;
+    }
+
+    .nav-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px 0 8px;
+        text-decoration: none;
+        color: white;
+    }
+
+    .brand-icon {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(0, 180, 216, 0.4));
+        border: 1px solid rgba(0, 229, 255, 0.3);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .brand-text {
+        font-weight: 800;
+        font-size: 0.95rem;
+        letter-spacing: -0.5px;
+    }
+
+    .nav-divider {
+        width: 1px;
+        height: 24px;
+        background: rgba(255, 255, 255, 0.08);
+        margin: 0 8px;
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .nav-link {
+        padding: 8px 18px;
+        border-radius: 100px;
+        text-decoration: none !important;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .nav-link:hover {
+        color: white;
+        background: rgba(255, 255, 255, 0.06);
+        transform: translateY(-1px);
+    }
+
+    .nav-link.active {
+        color: #00E5FF;
+        background: rgba(0, 229, 255, 0.1);
+        box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.25), 0 0 15px rgba(0, 229, 255, 0.1);
+    }
+
+    .nav-user-area {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-left: 10px;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.9);
+        padding-right: 4px;
+    }
+
+    .username {
+        font-weight: 700;
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .nav-btn-logout {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(255, 255, 255, 0.5) !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .nav-btn-logout:hover {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444 !important;
+        border-color: rgba(239, 68, 68, 0.3);
+        transform: scale(1.05);
+    }
+
+    .nav-btn-action {
+        padding: 10px 22px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        text-decoration: none;
+        border-radius: 100px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        box-shadow: 0 10px 20px rgba(16, 185, 129, 0.2);
+        transition: all 0.2s;
+        border: none;
+    }
+
+    .nav-btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 30px rgba(16, 185, 129, 0.4);
+    }
+
+    /* ── Responsive Behavior ────────────────────── */
+    @media (max-width: 1100px) {
+        .nav-link .text { display: none; }
+        .nav-link { padding: 12px; font-size: 1.2rem; }
+    }
+    
+    @media (max-width: 768px) {
+        .brand-text { display: none; }
+        .nav-brand { padding-right: 8px; }
+    }
+    </style>
+
+    <!-- ── Main Content ── -->
+    <main class="container-fluid py-4 px-3 px-md-5 animate-fade-in" style="position: relative; z-index: 1; max-width: 1800px;">
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-4">
+                    {% for category, message in messages %}
+                        <div class="alert glass-alert alert-{{ category }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                            {% if category == 'success' %}<span>✅</span>
+                            {% elif category == 'danger' %}<span>❌</span>
+                            {% elif category == 'warning' %}<span>⚠️</span>
+                            {% else %}<span>ℹ️</span>{% endif %}
+                            <span>{{ message }}</span>
+                            <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Page-level Modals (body düzeyinde — stacking context sorunu yok) -->
+    {% block modals %}{% endblock %}
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

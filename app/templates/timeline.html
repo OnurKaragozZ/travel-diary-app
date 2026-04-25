@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+{% block title %}Zaman Şeridi — Gezi Defteri{% endblock %}
+
+{% block head %}
+<style>
+/* ══ ZAMAN ŞERİDİ — Premium v3 ═══════════════════════════════════ */
+
+/* Hero */
+.tl-hero {
+    position: relative;
+    padding: 56px 0 40px;
+    text-align: center;
+}
+.tl-hero-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(168,85,247,0.07);
+    border: 1px solid rgba(168,85,247,0.18);
+    border-radius: 100px;
+    padding: 6px 18px;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #c084fc;
+    margin-bottom: 20px;
+}
+.tl-hero h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, #e879f9 50%, #c084fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 14px;
+}
+.tl-hero p {
+    font-size: 1.1rem;
+    color: #71717a;
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+/* Base Layout */
+.tl-wrapper {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+    padding-bottom: 80px;
+}
+.tl-wrapper::before {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0; left: 50%;
+    width: 2px;
+    transform: translateX(-50%);
+    background: linear-gradient(to bottom, transparent, rgba(168,85,247,0.2) 2%, rgba(168,85,247,0.2) 98%, transparent);
+    z-index: 1;
+}
+
+.tl-month-group {
+    position: relative;
+}
+
+.tl-month-pill {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    margin: 60px 0 40px;
+}
+.tl-month-text {
+    display: inline-block;
+    background: #090a0f; /* Base app bg color */
+    border: 1px solid rgba(168,85,247,0.3);
+    color: #e879f9;
+    padding: 8px 24px;
+    border-radius: 100px;
+    font-size: .85rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(168,85,247,0.15);
+}
+
+.tl-events {
+    position: relative;
+}
+
+.tl-item {
+    position: relative;
+    width: 50%;
+    margin-bottom: 40px;
+    z-index: 2;
+}
+.tl-left {
+    left: 0;
+    padding-right: 48px;
+}
+.tl-right {
+    left: 50%;
+    padding-left: 48px;
+}
+
+/* Center Dot */
+.tl-dot {
+    position: absolute;
+    top: 40px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #c084fc;
+    box-shadow: 0 0 15px #c084fc, 0 0 0 4px #090a0f, 0 0 0 6px rgba(168,85,247,0.2);
+    z-index: 3;
+    transition: all 0.4s cubic-bezier(.16,1,.3,1);
+}
+.tl-left .tl-dot { right: -8px; }
+.tl-right .tl-dot { left: -8px; }
+
+.tl-item:hover .tl-dot {
+    transform: scale(1.4);
+    background: #e879f9;
+    box-shadow: 0 0 25px #e879f9, 0 0 0 4px #090a0f, 0 0 0 6px rgba(232,121,249,0.4);
+}
+
+/* Connecting Line */
+.tl-item::before {
+    content: '';
+    position: absolute;
+    top: 47px;
+    width: 48px;
+    height: 2px;
+    background: rgba(168,85,247,0.2);
+    z-index: 1;
+    transition: width 0.3s, background 0.3s;
+}
+.tl-left::before { right: 0; }
+.tl-right::before { left: 0; }
+
+.tl-item:hover::before {
+    background: rgba(168,85,247,0.6);
+}
+
+/* Card Container */
+.tl-card {
+    position: relative;
+    background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 24px;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(.16,1,.3,1);
+    backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+}
+.tl-item:hover .tl-card {
+    border-color: rgba(168,85,247,0.3);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(168,85,247,0.1);
+}
+.tl-left:hover .tl-card { transform: translateY(-6px) translateX(-6px); }
+.tl-right:hover .tl-card { transform: translateY(-6px) translateX(6px); }
+
+/* Image Area */
+.tl-image {
+    position: relative;
+    width: 100%;
+    height: 240px;
+    background: #05050A;
+    overflow: hidden;
+}
+.tl-image img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.7s ease, filter 0.5s ease;
+    filter: brightness(0.9) saturate(0.9);
+}
+.tl-item:hover .tl-image img {
+    transform: scale(1.05);
+    filter: brightness(1.05) saturate(1.1);
+}
+.tl-image-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,10,15,0.9), transparent 60%);
+}
+.tl-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    background: linear-gradient(135deg, rgba(168,85,247,0.08), rgba(0,229,255,0.03));
+}
+
+/* Category Badge inside Image */
+.tl-tag {
+    position: absolute;
+    top: 16px; left: 16px;
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    backdrop-filter: blur(8px);
+    z-index: 2;
+}
+.tl-tag-activity { background: rgba(0,229,255,0.15); color: #00E5FF; border: 1px solid rgba(0,229,255,0.3); }
+.tl-tag-place { background: rgba(168,85,247,0.15); color: #e879f9; border: 1px solid rgba(168,85,247,0.3); }
+
+/* Text Info Area */
+.tl-info {
+    padding: 24px;
+}
+.tl-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #a1a1aa;
+    margin-bottom: 10px;
+}
+.tl-category {
+    font-weight: 700;
+    color: #52525b;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+}
+.tl-title {
+    font-size: 1.4rem;
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 18px;
+    line-height: 1.3;
+}
+.tl-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+}
+.tl-city {
+    font-size: 0.85rem;
+    color: #d4d4d8;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.tl-rating {
+    color: #fbbf24;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(251,191,36,0.3);
+}
+
+/* Empty State */
+.tl-empty {
+    text-align: center;
+    padding: 100px 20px;
+    border: 1px dashed rgba(255,255,255,0.06);
+    border-radius: 24px;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .tl-wrapper::before { left: 24px; }
+    .tl-item {
+        width: 100%;
+        padding-left: 64px !important;
+        padding-right: 0 !important;
+        left: 0 !important;
+    }
+    .tl-left .tl-dot, .tl-right .tl-dot {
+        left: 16px;
+        right: auto;
+    }
+    .tl-left::before, .tl-right::before {
+        left: 24px;
+        right: auto;
+        width: 40px;
+    }
+    .tl-left:hover .tl-card, .tl-right:hover .tl-card {
+        transform: translateY(-6px) translateX(6px);
+    }
+    .tl-month-pill {
+        text-align: left;
+        padding-left: 16px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tl-hero animate-fade-in">
+    <div class="tl-hero-label">⏳ Timeline</div>
+    <h1>Zaman Şeridi</h1>
+    <p>Geçmişten bugüne tüm seyahatlerin, anıların ve keşiflerin.</p>
+</div>
+
+{% if timeline_data %}
+<div class="tl-wrapper animate-fade-in">
+    {% for month, entries in timeline_data.items() %}
+    <div class="tl-month-group">
+        
+        <div class="tl-month-pill">
+            <span class="tl-month-text">{{ month }}</span>
+        </div>
+
+        <div class="tl-events">
+            {% for entry in entries %}
+            <div class="tl-item {% if loop.index0 % 2 == 0 %}tl-left{% else %}tl-right{% endif %}">
+                <div class="tl-dot"></div>
+                
+                <div class="tl-content">
+                    <div class="tl-card">
+                        {% if entry.image %}
+                        <div class="tl-image">
+                            <img src="{{ url_for('static', filename='uploads/' + entry.image) }}" loading="lazy" alt="{{ entry.name }}">
+                            <div class="tl-image-overlay"></div>
+                            <div class="tl-tag {{ 'tl-tag-activity' if entry.type == 'activity' else 'tl-tag-place' }}">
+                                {{ '🍽️ Aktivite' if entry.type == 'activity' else '🏛️ Mekan' }}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="tl-image tl-image-placeholder">
+                            <span>📍</span>
+                            <div class="tl-tag {{ 'tl-tag-activity' if entry.type == 'activity' else 'tl-tag-place' }}">
+                                {{ '🍽️ Aktivite' if entry.type == 'activity' else '🏛️ Mekan' }}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="tl-info">
+                            <div class="tl-meta">
+                                <span>📅 {{ entry.date.strftime('%d %B %Y') }}</span>
+                                <span class="tl-category">{{ entry.category or 'Genel' }}</span>
+                            </div>
+                            <h3 class="tl-title">{{ entry.name }}</h3>
+                            <div class="tl-footer">
+                                <span class="tl-city">📍 {{ entry.city }}</span>
+                                {% if entry.rating %}
+                                <span class="tl-rating">
+                                    {% for i in range(entry.rating) %}★{% endfor %}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="tl-empty animate-fade-in">
+    <div style="font-size:4rem;margin-bottom:20px;opacity:.4;">⏳</div>
+    <h3 class="text-white fw-bold mb-2">Henüz Hikaye Yazılmadı</h3>
+    <p style="color:#71717a;max-width:360px;margin:0 auto 28px;">Şehirlere anı eklediğinde, her biri bu zaman tünelinde parlayan birer yıldıza dönüşecek.</p>
+    <a href="{{ url_for('main.index') }}"
+       style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:linear-gradient(135deg,#a855f7,#d946ef);color:#fff;font-weight:800;border-radius:100px;text-decoration:none;box-shadow:0 8px 24px rgba(168,85,247,.3);">
+        🗺️ İlk Adımı At
+    </a>
+</div>
+{% endif %}
+{% endblock %}

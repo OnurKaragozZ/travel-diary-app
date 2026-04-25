@@ -1,0 +1,794 @@
+{% extends 'base.html' %}
+
+{% block title %}Türkiye Gezi Haritam — Gezi Defteri{% endblock %}
+
+{% block head %}
+<style>
+    #svg-turkey path { fill: #111B2C; stroke: rgba(255,255,255,0.03); stroke-width: 0.8; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+    #svg-turkey path:hover { fill: #1C273D; stroke: rgba(255,255,255,0.15); }
+    #svg-turkey path.visited { fill: #00E5FF; stroke: #00E5FF; filter: drop-shadow(0 0 10px rgba(0,229,255,0.4)); }
+    #svg-turkey path.visited:hover { fill: #40EFFF; filter: drop-shadow(0 0 16px rgba(0,229,255,0.7)); }
+
+    .hover-bg-subtle:hover { background: rgba(255,255,255,0.04); }
+
+    /* Roadmap micro styles (inside overlay) */
+    .roadmap-timeline { position: relative; }
+    .roadmap-v-line {
+        position: absolute; left: 13px; top: 16px; bottom: 4px;
+        width: 1px; background: linear-gradient(to bottom, rgba(16,185,129,0.4), transparent);
+    }
+    .roadmap-item { display: flex; gap: 14px; margin-bottom: 18px; animation: fadeSlideIn 0.4s ease both; opacity: 0; }
+    .roadmap-node {
+        width: 27px; height: 27px; border-radius: 50%; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.7rem; font-weight: 700; z-index: 1;
+        background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+        color: rgba(255,255,255,0.3); transition: all 0.2s;
+    }
+    .roadmap-node.done { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.4); color: #10b981; }
+    .roadmap-content {
+        flex-grow: 1; padding: 10px 16px;
+        background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 12px; text-align: left;
+    }
+    @keyframes fadeSlideIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="map-spatial-container position-relative mb-5">
+    
+    <!-- 2D SVG Map Layer -->
+    <div id="main-map-wrapper" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; z-index: 1; transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); padding-left: 300px; padding-right: 20px; padding-top: 10px; padding-bottom: 10px;">
+        {% include 'turkey_svg.html' %}
+    </div>
+
+    <!-- 3D Globe Layer -->
+    <div id="globe-container" style="display:none; position: absolute; inset: 0; cursor: move; z-index: 1; padding-left: 300px;">
+        <div id="globe-viz" style="width:100%; height:100%;"></div>
+    </div>
+
+    <!-- Spatial UI Overlay Layer -->
+    <!-- Unified Command Center Sidebar -->
+    <div class="command-center-panel d-flex flex-column gap-3">
+        
+        <!-- Header -->
+        <div>
+            <h1 class="text-white fw-bold mb-1" style="font-size:1.2rem; letter-spacing:-0.5px;">Türkiye Haritası</h1>
+            <p class="mb-0" style="font-size:0.75rem; color: rgba(255,255,255,0.4);">Şehirlere tıkla, keşfet</p>
+        </div>
+
+        <!-- Search Box -->
+        <div class="map-search-wrapper" style="position:relative;">
+            <div class="map-search-input-row">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                <input id="city-search-input" type="text" placeholder="Şehir ara..." autocomplete="off">
+                <button id="city-search-clear" title="Temizle" style="display:none;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <!-- Suggestions Dropdown -->
+            <div id="city-search-suggestions" class="search-suggestions"></div>
+        </div>
+
+        <!-- Filter Toggles -->
+        <div class="d-flex gap-2 mb-1" id="map-filters">
+            <button class="filter-chip active" data-filter="all">Tümü</button>
+            <button class="filter-chip" data-filter="visited">Gezildi</button>
+            <button class="filter-chip" data-filter="unvisited">Gezilmedi</button>
+        </div>
+
+        <!-- Keşif Durumu -->
+        <div class="d-flex flex-column gap-2 mt-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-white fw-bold" style="font-size:0.7rem; letter-spacing: 1px; text-transform: uppercase;">Keşif Durumu</span>
+                <span class="badge-pill" id="stat-percentage" style="background: rgba(0,229,255,0.1); color: #00E5FF; font-size: 0.7rem; padding: 3px 8px; font-weight: 700;">%0</span>
+            </div>
+            
+            <div class="d-flex align-items-baseline gap-2">
+                <span class="text-white fw-bold" style="font-size:3rem; line-height: 0.8; letter-spacing: -2px; text-shadow: 0 0 20px rgba(255,255,255,0.1);" id="stat-visited-count">0</span>
+                <span style="font-size: 1rem; color: rgba(255,255,255,0.2); font-weight: 500;">/ 81</span>
+            </div>
+            
+            <div class="progress-track mt-1" style="height:3px; background: rgba(255,255,255,0.05); border-radius:10px; overflow:hidden;">
+                <div class="progress-fill" id="stat-progress-bar" style="width:0%; height:100%; background: linear-gradient(90deg, #00B4D8, #00E5FF); box-shadow: 0 0 10px rgba(0,229,255,0.5);" role="progressbar"></div>
+            </div>
+        </div>
+
+        <!-- Son Anılar -->
+        <div class="d-flex flex-column flex-grow-1 overflow-hidden mt-2 pb-1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-white fw-bold" style="font-size:0.7rem; letter-spacing: 1px; text-transform: uppercase;">Son Anılar</span>
+            </div>
+            
+            <div class="d-flex flex-column gap-2 overflow-auto hide-scrollbar pr-1">
+                {% if latest_entries %}
+                    {% for entry in latest_entries %}
+                    <div class="memory-list-item d-flex align-items-center gap-3 p-1" onclick="window.location.href='/cities/{{ entry.city_slug }}'">
+                        <div class="memory-thumb-sm" style="width:36px; height:36px; border-radius:8px;">
+                            {% if entry.image %}
+                                <img src="{{ url_for('static', filename='uploads/' + entry.image) }}" alt="{{ entry.name }}">
+                            {% else %}
+                                <span style="font-size: 0.8rem;">📍</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-column overflow-hidden">
+                            <span class="text-white fw-semibold text-truncate" style="font-size:0.8rem;">{{ entry.name }}</span>
+                            <span style="font-size:0.65rem; color: rgba(255,255,255,0.4);">{{ entry.city_name }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="p-2 text-center rounded-3" style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.05);">
+                        <span style="color: rgba(255,255,255,0.3); font-size: 0.75rem;">Henüz anı yok.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Top Right Controls -->
+    <div class="floating-right-controls d-flex gap-3">
+        <!-- Legend -->
+        <div class="command-glass-pill py-2 px-4 d-flex align-items-center gap-4">
+            <span class="d-flex align-items-center gap-2" style="font-size:0.75rem;color:#00E5FF;font-weight:700;letter-spacing:1px;">
+                <span style="width:8px;height:8px;background:#00E5FF;border-radius:50%;box-shadow:0 0 10px rgba(0,229,255,0.8);"></span> GEZİLDİ
+            </span>
+            <span class="d-flex align-items-center gap-2" style="font-size:0.75rem;color:rgba(255,255,255,0.4);font-weight:600;letter-spacing:1px;">
+                <span style="width:8px;height:8px;background:#111B2C;border-radius:50%;border:1px solid rgba(255,255,255,0.2);"></span> GEZİLMEDİ
+            </span>
+        </div>
+
+        <!-- 2D / 3D Toggle -->
+        <div class="command-glass-pill p-1 d-flex">
+            <button id="btn-view-2d" class="btn-toggle active" title="2D Harita">2D</button>
+            <button id="btn-view-3d" class="btn-toggle" title="3D Küre">3D</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .filter-chip {
+        flex: 1;
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.06);
+        color: rgba(255,255,255,0.4);
+        padding: 8px 4px;
+        border-radius: 10px;
+        font-size: 0.65rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+    }
+    .filter-chip:hover {
+        background: rgba(255,255,255,0.08);
+        color: white;
+        border-color: rgba(255,255,255,0.2);
+    }
+    .filter-chip.active {
+        background: rgba(0,229,255,0.15);
+        border-color: rgba(0,229,255,0.5);
+        color: #00E5FF;
+        box-shadow: 0 0 20px rgba(0,229,255,0.2);
+        transform: translateY(-1px);
+    }
+
+    /* ── SVG Filter Effects ── */
+    .city-filter-dim {
+        opacity: 0.08 !important;
+        pointer-events: none;
+    }
+    .city-filter-highlight {
+        opacity: 1 !important;
+    }
+    .map-spatial-container {
+        width: 100%;
+        height: 85vh;
+        min-height: 750px;
+        border-radius: 32px;
+        background: transparent;
+        overflow: hidden;
+    }
+
+    /* ── Command Center Layout CSS ── */
+    .command-center-panel {
+        position: absolute;
+        top: 24px;
+        left: 24px;
+        bottom: 24px;
+        width: 280px;
+        background: rgba(14, 16, 24, 0.4);
+        backdrop-filter: blur(24px) saturate(150%);
+        -webkit-backdrop-filter: blur(24px) saturate(150%);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 24px;
+        padding: 24px;
+        box-shadow: 10px 0 40px rgba(0,0,0,0.3);
+        z-index: 10;
+        pointer-events: auto;
+    }
+
+    .memory-list-item {
+        border-radius: 12px;
+        background: rgba(255,255,255,0.02);
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .memory-list-item:hover {
+        background: rgba(255,255,255,0.05);
+        border-color: rgba(255,255,255,0.08);
+        transform: translateX(4px);
+    }
+    
+    .memory-thumb-sm {
+        overflow: hidden;
+        flex-shrink: 0;
+        background: rgba(0,0,0,0.3);
+        display: flex; align-items: center; justify-content: center;
+    }
+    .memory-thumb-sm img {
+        width: 100%; height: 100%; object-fit: cover;
+    }
+
+    .floating-right-controls {
+        position: absolute;
+        top: 24px;
+        right: 24px;
+        z-index: 10;
+        pointer-events: auto;
+    }
+
+    .command-glass-pill {
+        background: rgba(14, 16, 24, 0.4);
+        backdrop-filter: blur(24px) saturate(150%);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 100px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .btn-toggle {
+        border: none;
+        background: transparent;
+        color: rgba(255,255,255,0.5);
+        padding: 8px 24px;
+        border-radius: 100px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-toggle.active {
+        background: rgba(255,255,255,0.1);
+        color: #FFF;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .btn-toggle:not(.active):hover {
+        color: #FFF;
+    }
+
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .view-toggle-wrap {
+        display: flex;
+        background: rgba(0,0,0,0.3);
+        padding: 6px;
+        border-radius: 100px;
+        border: 1px solid rgba(255,255,255,0.06);
+        box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .btn-toggle {
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        padding: 8px 20px;
+        border-radius: 100px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-toggle.active {
+        background: linear-gradient(135deg, #00E5FF 0%, #00B4D8 100%);
+        color: #05050A;
+        box-shadow: 0 8px 20px rgba(0,229,255,0.3), inset 0 2px 4px rgba(255,255,255,0.4);
+    }
+    .btn-toggle:not(.active):hover {
+        color: #FFF;
+        background: rgba(255,255,255,0.05);
+    }
+
+    /* ── Search Box ── */
+    .map-search-input-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 12px;
+        padding: 8px 12px;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .map-search-input-row:focus-within {
+        border-color: rgba(0,229,255,0.4);
+        box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+    }
+    #city-search-input {
+        background: transparent;
+        border: none;
+        outline: none;
+        color: white;
+        font-size: 0.82rem;
+        font-family: inherit;
+        font-weight: 500;
+        flex: 1;
+        min-width: 0;
+    }
+    #city-search-input::placeholder { color: rgba(255,255,255,0.3); }
+    #city-search-clear {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: rgba(255,255,255,0.4);
+        padding: 0;
+        display: flex;
+        align-items: center;
+        transition: color 0.2s;
+    }
+    #city-search-clear:hover { color: #00E5FF; }
+
+    .search-suggestions {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0; right: 0;
+        background: rgba(14,16,24,0.95);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 14px;
+        overflow: hidden;
+        z-index: 50;
+        max-height: 200px;
+        overflow-y: auto;
+        display: none;
+        scrollbar-width: none;
+    }
+    .search-suggestion-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        cursor: pointer;
+        transition: background 0.2s;
+        font-size: 0.82rem;
+        color: rgba(255,255,255,0.75);
+    }
+    .search-suggestion-item:hover, .search-suggestion-item.active {
+        background: rgba(0,229,255,0.1);
+        color: #00E5FF;
+    }
+    .search-suggestion-badge {
+        margin-left: auto;
+        font-size: 0.65rem;
+        padding: 2px 7px;
+        border-radius: 100px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+    .search-suggestion-badge.visited {
+        background: rgba(0,229,255,0.15);
+        color: #00E5FF;
+    }
+    .search-suggestion-badge.unvisited {
+        background: rgba(255,255,255,0.05);
+        color: rgba(255,255,255,0.3);
+    }
+
+    @keyframes searchPulse {
+        0%   { filter: drop-shadow(0 0 0px rgba(0,229,255,0)); }
+        50%  { filter: drop-shadow(0 0 20px rgba(0,229,255,0.9)); }
+        100% { filter: drop-shadow(0 0 6px rgba(0,229,255,0.4)); }
+    }
+    .city-search-match path {
+        animation: searchPulse 1.2s ease-out forwards !important;
+        stroke: rgba(0,229,255,0.8) !important;
+        stroke-width: 1.5 !important;
+    }
+    .city-search-dim path {
+        opacity: 0.18 !important;
+        transition: opacity 0.4s ease;
+    }
+</style>
+
+<!-- Scripts -->
+<script src="//unpkg.com/globe.gl"></script>
+
+<!-- ═══════════════════════════════════════════════
+     CITY FOCUS OVERLAY — Centered Modal Design
+═══════════════════════════════════════════════ -->
+<div id="city-focus-overlay" style="
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    cursor: zoom-out;
+    overflow: hidden;
+">
+
+    <!-- Close Button -->
+    <button id="close-focus-overlay" class="overlay-close-btn" title="Kapat" aria-label="Kapat">✕</button>
+
+    <!--
+      ┌─────────────────────────────────────────┐
+      │          CITY MODAL CARD                │
+      │  • max-width: 460px                     │
+      │  • max-height: viewport - 32px padding  │
+      │  • SVG + info = scrollable body         │
+      │  • CTA button = fixed footer            │
+      └─────────────────────────────────────────┘
+    -->
+    <div id="city-modal-card" onclick="event.stopPropagation()" style="
+        cursor: default;
+        pointer-events: auto;
+        width: 100%;
+        max-width: 460px;
+        max-height: calc(100dvh - 32px);
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(160deg, #0e1628 0%, #090e1b 100%);
+        border: 1px solid rgba(255,255,255,0.10);
+        border-radius: 28px;
+        box-shadow: 0 40px 100px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.04);
+        overflow: hidden;
+        animation: modalPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    ">
+
+        <!-- ── Scrollable body ── -->
+        <div style="
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.12) transparent;
+        ">
+
+            <!-- City SVG banner at top -->
+            <div style="
+                background: radial-gradient(ellipse at 50% 60%, rgba(16,185,129,0.12) 0%, transparent 70%);
+                padding: 32px 32px 0;
+                display: flex;
+                justify-content: center;
+            ">
+                <svg id="focus-city-svg" viewBox="0 0 100 100" style="
+                    width: 60%;
+                    max-height: 160px;
+                    filter: drop-shadow(0 0 30px rgba(16,185,129,0.3));
+                    transition: all 0.4s ease;
+                "></svg>
+            </div>
+
+            <!-- Text content -->
+            <div style="padding: 20px 32px 28px; text-align: center;">
+
+                <!-- Emoji -->
+                <div id="focus-city-emoji" style="font-size:1.8rem; margin-bottom:6px;">📍</div>
+
+                <!-- City name -->
+                <h2 id="focus-city-name" style="
+                    color: #f0f4ff;
+                    font-family: 'Plus Jakarta Sans', sans-serif;
+                    font-weight: 800;
+                    font-size: 2rem;
+                    letter-spacing: -1px;
+                    line-height: 1.1;
+                    margin: 0 0 16px;
+                ">Şehir</h2>
+
+                <!-- ☁️ Live Weather Widget -->
+                <div id="weather-widget" style="
+                    display:none;
+                    background: rgba(255,255,255,0.04);
+                    border: 1px solid rgba(255,255,255,0.08);
+                    border-radius: 16px;
+                    padding: 14px 20px;
+                    margin-bottom: 20px;
+                    animation: fadeSlideIn 0.4s ease both;
+                ">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-3">
+                            <div id="weather-icon" style="font-size:2.2rem;line-height:1;">⏳</div>
+                            <div style="text-align:left;">
+                                <div id="weather-desc" style="color:#f0f4ff;font-weight:700;font-size:0.9rem;">Yükleniyor...</div>
+                                <div id="weather-temp" style="color:#0ea5e9;font-size:1.4rem;font-weight:800;line-height:1.1;">—°C</div>
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div id="weather-humidity" style="color:rgba(255,255,255,0.5);font-size:0.75rem;">💧 — %</div>
+                            <div id="weather-wind" style="color:rgba(255,255,255,0.5);font-size:0.75rem;">💨 — km/s</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Highlights -->
+                <div style="margin-bottom:20px;">
+                    <div class="section-label" style="margin-bottom:12px;">Hafızamdaki Yerler</div>
+                    <div id="focus-city-highlights" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;"></div>
+                </div>
+
+                <!-- Roadmap Plans -->
+                <div id="focus-plans-container" class="d-none">
+                    <div class="divider"></div>
+                    <div class="section-label" style="margin-bottom:12px;color:#f59e0b!important;">Yol Haritası</div>
+                    <div id="focus-city-plans" style="text-align:left;" class="roadmap-timeline">
+                        <div class="roadmap-v-line"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ── Fixed footer ── -->
+        <div style="
+            flex: 0 0 auto;
+            padding: 16px 28px 24px;
+            background: rgba(255,255,255,0.02);
+            border-top: 1px solid rgba(255,255,255,0.06);
+        ">
+            <button id="view-city-btn" class="btn btn-primary-glow w-100 py-3 rounded-pill fw-bold"
+                    style="font-size:0.9rem;letter-spacing:0.5px;">
+                🌆 Şehre Git ➔
+            </button>
+        </div>
+
+    </div><!-- /city-modal-card -->
+</div><!-- /city-focus-overlay -->
+
+<script>
+    window.apiCitiesUrl = "{{ url_for('api.cities_json') }}";
+</script>
+<script>
+// ── City Search & Highlight Logic ──
+(function() {
+    const input       = document.getElementById('city-search-input');
+    const clearBtn    = document.getElementById('city-search-clear');
+    const suggestions = document.getElementById('city-search-suggestions');
+    if (!input) return;
+
+    let allCities = []; // { slug, name, visited }
+    let activeSuggIndex = -1;
+
+    // Wait for cities data to be loaded by main.js
+    function tryInit() {
+        const sourceData = window.currentCitiesData || (typeof currentCitiesData !== 'undefined' ? currentCitiesData : []);
+        if (sourceData && sourceData.length > 0) {
+            allCities = sourceData.map(c => ({ slug: c.slug, name: c.name, visited: c.visited }));
+        } else {
+            // Build from SVG city groups as fallback
+            const fallback = [];
+            document.querySelectorAll('#svg-turkey g[id]').forEach(g => {
+                const name = g.getAttribute('data-city-name');
+                if (name) fallback.push({ slug: g.id, name, visited: false });
+            });
+            allCities = fallback;
+        }
+    }
+    // Try after map is initialized
+    setTimeout(tryInit, 1000);
+    setTimeout(tryInit, 3000); // Second attempt to be sure
+
+    function getSVGGroup(slug) {
+        return document.querySelector(`#svg-turkey #${slug}`);
+    }
+
+    function resetAllCities() {
+        document.querySelectorAll('#svg-turkey g[id]').forEach(g => {
+            g.classList.remove('city-search-match', 'city-search-dim', 'city-filter-dim', 'city-filter-highlight');
+        });
+        // Reset filter chips to 'all'
+        document.querySelectorAll('.filter-chip').forEach(b => {
+            b.classList.toggle('active', b.dataset.filter === 'all');
+        });
+    }
+
+    function is3DActive() {
+        const globeContainer = document.getElementById('globe-container');
+        return globeContainer && globeContainer.style.display !== 'none';
+    }
+
+    function highlightCity(slug) {
+        // ── 3D Mode: fly globe camera to city ──
+        if (is3DActive()) {
+            const globe = window.globeInstance;
+            if (!globe) return;
+            
+            const sourceData = window.currentCitiesData || (typeof currentCitiesData !== 'undefined' ? currentCitiesData : []);
+            const cityData = sourceData.find(c => c.slug === slug);
+            
+            if (cityData && cityData.latitude) {
+                globe.pointOfView({ lat: cityData.latitude, lng: cityData.longitude, altitude: 0.6 }, 1200);
+            } else {
+                globe.pointOfView({ lat: 39, lng: 35, altitude: 1.2 }, 1200);
+            }
+            return;
+        }
+
+        // ── 2D Mode: highlight SVG ──
+        resetAllCities();
+        const target = getSVGGroup(slug);
+        if (!target) return;
+        document.querySelectorAll('#svg-turkey g[id]').forEach(g => {
+            if (g.id !== slug) g.classList.add('city-search-dim');
+        });
+        target.classList.add('city-search-match');
+        try {
+            const bbox = target.getBBox();
+            const svg  = document.getElementById('svg-turkey');
+            if (svg) {
+                const vb   = svg.viewBox.baseVal;
+                const cx   = bbox.x + bbox.width  / 2;
+                const cy   = bbox.y + bbox.height / 2;
+                const w    = vb.width  * 0.5;
+                const h    = vb.height * 0.5;
+                svg.setAttribute('viewBox', `${cx - w/2} ${cy - h/2} ${w} ${h}`);
+            }
+        } catch(_) {}
+    }
+
+    function showSuggestions(query) {
+        if (!query) { suggestions.style.display = 'none'; return; }
+        const q = query.toLocaleLowerCase('tr');
+        const matches = allCities.filter(c => c.name.toLocaleLowerCase('tr').includes(q)).slice(0, 8);
+        if (!matches.length) { suggestions.style.display = 'none'; return; }
+
+        suggestions.innerHTML = matches.map((c, i) => `
+            <div class="search-suggestion-item" data-slug="${c.slug}" data-name="${c.name}" tabindex="-1">
+                <span>📍</span>
+                <span>${c.name}</span>
+                <span class="search-suggestion-badge ${c.visited ? 'visited' : 'unvisited'}">
+                    ${c.visited ? 'GEZİLDİ' : 'GEZİLMEDİ'}
+                </span>
+            </div>
+        `).join('');
+        suggestions.style.display = 'block';
+        activeSuggIndex = -1;
+
+        suggestions.querySelectorAll('.search-suggestion-item').forEach(item => {
+            item.addEventListener('click', () => {
+                input.value = item.dataset.name;
+                clearBtn.style.display = 'flex';
+                suggestions.style.display = 'none';
+                highlightCity(item.dataset.slug);
+            });
+        });
+    }
+
+    function restoreViewBox() {
+        if (is3DActive()) {
+            const globe = window.globeInstance;
+            if (globe) {
+                globe.pointOfView({ lat: 39, lng: 35, altitude: 1.8 }, 1000);
+            }
+            return;
+        }
+        try {
+            const svg = document.getElementById('svg-turkey');
+            if (svg) svg.setAttribute('viewBox', svg.getAttribute('data-original-vb') || '0 0 1000 450');
+        } catch(_) {}
+    }
+
+    input.addEventListener('input', () => {
+        const val = input.value.trim();
+        clearBtn.style.display = val ? 'flex' : 'none';
+        if (!val) {
+            resetAllCities();
+            restoreViewBox();
+            suggestions.style.display = 'none';
+            return;
+        }
+        // Rebuild from currentCitiesData if now available
+        if (typeof currentCitiesData !== 'undefined' && currentCitiesData.length) {
+            allCities = currentCitiesData.map(c => ({ slug: c.slug, name: c.name, visited: c.visited }));
+        }
+        showSuggestions(val);
+    });
+
+    // Keyboard navigation
+    input.addEventListener('keydown', e => {
+        const items = suggestions.querySelectorAll('.search-suggestion-item');
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeSuggIndex = Math.min(activeSuggIndex + 1, items.length - 1);
+            items.forEach((el, i) => el.classList.toggle('active', i === activeSuggIndex));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeSuggIndex = Math.max(activeSuggIndex - 1, 0);
+            items.forEach((el, i) => el.classList.toggle('active', i === activeSuggIndex));
+        } else if (e.key === 'Enter' && activeSuggIndex >= 0) {
+            items[activeSuggIndex].click();
+        } else if (e.key === 'Escape') {
+            clearBtn.click();
+        }
+    });
+
+    clearBtn.addEventListener('click', () => {
+        input.value = '';
+        clearBtn.style.display = 'none';
+        suggestions.style.display = 'none';
+        resetAllCities();
+        // Restore full SVG viewBox
+        try {
+            const svg = document.getElementById('svg-turkey');
+            svg.removeAttribute('viewBox');
+            svg.setAttribute('viewBox', svg.getAttribute('data-original-vb') || '0 0 1000 450');
+        } catch(_) {}
+    });
+
+    // Close suggestions when clicking outside
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.map-search-wrapper')) {
+            suggestions.style.display = 'none';
+        }
+    });
+
+    // Store original viewBox after SVG loads
+    setTimeout(() => {
+        try {
+            const svg = document.getElementById('svg-turkey');
+            if (svg && !svg.getAttribute('data-original-vb')) {
+                svg.setAttribute('data-original-vb', svg.getAttribute('viewBox') || '0 0 1000 450');
+            }
+        } catch(_) {}
+    }, 600);
+    // ── Filter Logic ──
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const filter = btn.dataset.filter;
+            
+            // UI Toggle
+            document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            // 2D Filter (SVG)
+            const allCityGroups = document.querySelectorAll('#svg-turkey g[id]');
+            allCityGroups.forEach(g => {
+                const isVisited = g.classList.contains('visited');
+                g.classList.remove('city-filter-dim', 'city-filter-highlight');
+
+                if (filter === 'visited' && !isVisited) g.classList.add('city-filter-dim');
+                else if (filter === 'unvisited' && isVisited) g.classList.add('city-filter-dim');
+                else if (filter !== 'all') g.classList.add('city-filter-highlight');
+            });
+
+            // 3D Filter (Globe)
+            if (window.globeInstance) {
+                const globe = window.globeInstance;
+                const sourceData = window.currentCitiesData || [];
+                
+                if (filter === 'all') {
+                    // Update Globe with all visited cities (standard behavior)
+                    if (window.updateGlobeData) window.updateGlobeData();
+                } else {
+                    const isVisitedReq = (filter === 'visited');
+                    const filteredData = sourceData.filter(c => c.visited === isVisitedReq);
+                    
+                    // We can't easily call buildGlobeData with filters without modifying main.js
+                    // But we can manually update points if we have access to the function
+                    // For now, let's at least fly to overview
+                    globe.pointOfView({ lat: 39, lng: 35, altitude: 2.0 }, 1000);
+                }
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

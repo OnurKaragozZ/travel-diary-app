@@ -1,0 +1,503 @@
+{% extends 'base.html' %}
+{% block title %}İstatistikler — Gezi Defteri{% endblock %}
+
+{% block head %}
+<style>
+/* ══ DASHBOARD — Premium v3 ══════════════════════════════════════ */
+
+.dash-header {
+    margin-bottom: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+.dash-title {
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 900;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #fff 0%, #a5f3fc 50%, #00E5FF 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.dash-subtitle {
+    font-size: 1.1rem;
+    color: #71717a;
+    margin: 0;
+}
+
+.dash-rank-badge {
+    background: rgba(0, 229, 255, 0.08);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    color: #00E5FF;
+    padding: 10px 24px;
+    border-radius: 100px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.1);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Bento Grid */
+.bento-card {
+    background: linear-gradient(145deg, rgba(20,20,30,0.6) 0%, rgba(10,10,15,0.8) 100%);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 28px;
+    padding: 32px;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+.bento-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 10%; right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+}
+.bento-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(0, 229, 255, 0.1);
+}
+
+/* Icons */
+.bento-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 24px;
+}
+.icon-cyan { background: rgba(0,229,255,0.1); color: #00E5FF; box-shadow: 0 0 25px rgba(0,229,255,0.15); }
+.icon-violet { background: rgba(168,85,247,0.1); color: #c084fc; box-shadow: 0 0 25px rgba(168,85,247,0.15); }
+.icon-gold { background: rgba(251,191,36,0.1); color: #fbbf24; box-shadow: 0 0 25px rgba(251,191,36,0.15); }
+
+/* Typography */
+.bento-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #71717a;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+}
+.bento-value {
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+.bento-value-sub {
+    font-size: 1.2rem;
+    color: #52525b;
+    font-weight: 600;
+}
+.bento-desc {
+    font-size: 0.95rem;
+    color: #a1a1aa;
+    line-height: 1.5;
+}
+
+/* Progress Bar */
+.prog-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 100px;
+    margin-top: 24px;
+    overflow: hidden;
+    position: relative;
+}
+.prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00B4D8, #00E5FF);
+    border-radius: 100px;
+    box-shadow: 0 0 15px rgba(0,229,255,0.5);
+    position: relative;
+}
+.prog-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: shimmer 2s infinite linear;
+}
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Achievement Badges */
+.achievements {
+    display: flex;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 20px;
+}
+.ach-badge {
+    width: 44px;
+    height: 44px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    transition: all 0.3s;
+    cursor: help;
+}
+.ach-badge:hover {
+    transform: scale(1.15) rotate(5deg);
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+}
+
+/* Charts Header */
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+.chart-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+}
+.chart-tag {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.04);
+    padding: 4px 12px;
+    border-radius: 100px;
+}
+
+/* Top Rated List */
+.tr-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.tr-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    border-radius: 20px;
+    transition: all 0.2s;
+}
+.tr-item:hover {
+    background: rgba(255,255,255,0.04);
+    border-color: rgba(255,255,255,0.08);
+    transform: translateX(4px);
+}
+.tr-icon {
+    width: 48px; height: 48px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+}
+.tr-info {
+    flex: 1;
+    margin-left: 16px;
+}
+.tr-name {
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 4px;
+}
+.tr-meta {
+    color: #71717a;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.tr-meta .dot { color: #3f3f46; }
+.tr-city-badge {
+    color: #00E5FF;
+    background: rgba(0,229,255,0.1);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.tr-rating {
+    font-size: 0.95rem;
+    color: #fbbf24;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(251,191,36,0.3);
+}
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="position-relative">
+    <div class="animate-fade-in" style="position:relative; z-index:2;">
+
+        
+        <!-- Header -->
+        <div class="dash-header">
+            <div>
+                <h1 class="dash-title">Gezgin Özeti</h1>
+                <p class="dash-subtitle">Seyahatlerinin dijital ayak izleri ve istatistikleri.</p>
+            </div>
+            <div class="d-none d-md-block">
+                <div class="dash-rank-badge">
+                    👑 RANK: {{ 'Evliya Çelebi' if stats.total_visited >= 30 else 'Gezgin' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 1: Key Metrics -->
+        <div class="row g-4 mb-4">
+            <!-- Progress -->
+            <div class="col-md-4">
+                <div class="bento-card">
+                    <div class="bento-icon icon-cyan">📍</div>
+                    <div class="bento-label">Türkiye Keşfi</div>
+                    <div class="bento-value">
+                        {{ stats.total_visited }}
+                        <span class="bento-value-sub">/81</span>
+                    </div>
+                    <div class="bento-desc">Gezilen şehir sayısı. %{{ stats.progress_percent }} tamamlandı.</div>
+                    
+                    <div class="prog-track">
+                        <div class="prog-fill" style="width: {{ stats.progress_percent }}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Entries -->
+            <div class="col-md-4">
+                <div class="bento-card">
+                    <div class="bento-icon icon-violet">📝</div>
+                    <div class="bento-label">Toplam Anı</div>
+                    <div class="bento-value">{{ stats.total_entries }}</div>
+                    <div class="bento-desc">Fotoğraflar, aktiviteler ve mekanlardan oluşan kişisel arşivin.</div>
+                </div>
+            </div>
+
+            <!-- Achievements -->
+            <div class="col-md-4">
+                <div class="bento-card">
+                    <div class="bento-icon icon-gold">🏆</div>
+                    <div class="bento-label">Mevcut Ünvan</div>
+                    <div class="bento-value" style="font-size:2rem; margin-top:8px;">
+                        {% if stats.total_visited < 5 %}Yeni Gezgin
+                        {% elif stats.total_visited < 15 %}Yol Tanıyan
+                        {% elif stats.total_visited < 30 %}Gezme Tutkunu
+                        {% else %}Evliya Çelebi{% endif %}
+                    </div>
+                    
+                    <div class="achievements">
+                        <div class="ach-badge" title="İlk Adım Atıldı">🥉</div>
+                        {% if stats.total_visited >= 10 %}<div class="ach-badge" title="On Şehir Fatihi">🥈</div>{% endif %}
+                        {% if stats.total_visited >= 30 %}<div class="ach-badge" title="Yolun Yarısı">🥇</div>{% endif %}
+                        {% if stats.total_entries >= 50 %}<div class="ach-badge" title="Yazar Gezgin">🖋️</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Charts -->
+        <div class="row g-4 mb-4">
+            <!-- Region Bar -->
+            <div class="col-lg-8">
+                <div class="bento-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">🌍 Bölgelere Göre Dağılım</h3>
+                        <span class="chart-tag">Coğrafi Analiz</span>
+                    </div>
+                    <div style="height: 320px; width: 100%;">
+                        <canvas id="regionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Category Doughnut -->
+            <div class="col-lg-4">
+                <div class="bento-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">🏷️ Odaklar</h3>
+                        <span class="chart-tag">Kategoriler</span>
+                    </div>
+                    <div style="height: 320px; position: relative;">
+                        <canvas id="categoryChart"></canvas>
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; margin-top: -15px;">
+                            <div style="color: #fff; font-size: 2.2rem; font-weight: 900; line-height: 1;">{{ stats.categories|length }}</div>
+                            <div style="color: #71717a; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Çeşit</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: Top Rated -->
+        <div class="row">
+            <div class="col-12">
+                <div class="bento-card">
+                    <div class="chart-header mb-4">
+                        <h3 class="chart-title">⭐ En Beğendiğin Deneyimler</h3>
+                        <a href="{{ url_for('main.memories') }}" class="chart-tag" style="text-decoration:none; color:#00E5FF; background:rgba(0,229,255,0.1); border:1px solid rgba(0,229,255,0.2);">
+                            TÜMÜNÜ GÖR ➔
+                        </a>
+                    </div>
+                    
+                    <div class="tr-list">
+                        {% for entry in stats.top_entries %}
+                        <div class="tr-item">
+                            <div class="d-flex align-items-center">
+                                <div class="tr-icon">{% if entry.type == 'activity' %}🎭{% else %}🏛️{% endif %}</div>
+                                <div class="tr-info">
+                                    <div class="tr-name">{{ entry.name }}</div>
+                                    <div class="tr-meta">
+                                        <span class="tr-city-badge">{{ entry.city.name }}</span>
+                                        <span class="dot">·</span>
+                                        <span>{{ entry.category or 'Genel' }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tr-rating d-none d-sm-block">
+                                {% for i in range(entry.rating or 0) %}★{% endfor %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            Henüz puanlanmış bir deneyim bulunmuyor.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    Chart.defaults.color = '#a1a1aa';
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+    Chart.defaults.font.weight = '600';
+
+    const ctxRegion = document.getElementById('regionChart');
+    const ctxCategory = document.getElementById('categoryChart');
+
+    if(ctxRegion) {
+        const bgGradient = ctxRegion.getContext('2d').createLinearGradient(0, 0, 0, 320);
+        bgGradient.addColorStop(0, 'rgba(0, 229, 255, 0.4)');
+        bgGradient.addColorStop(1, 'rgba(0, 229, 255, 0.0)');
+
+        new Chart(ctxRegion, {
+            type: 'bar',
+            data: {
+                labels: {{ stats.region_stats.keys() | list | tojson }},
+                datasets: [{
+                    label: 'Şehir Sayısı',
+                    data: {{ stats.region_stats.values() | list | tojson }},
+                    backgroundColor: bgGradient,
+                    borderColor: '#00E5FF',
+                    borderWidth: 1,
+                    borderRadius: 8,
+                    hoverBackgroundColor: 'rgba(0, 229, 255, 0.6)',
+                    barPercentage: 0.5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { color: 'rgba(255,255,255,0.03)' },
+                        border: { display: false },
+                        ticks: { stepSize: 1 } 
+                    },
+                    x: { 
+                        grid: { display: false },
+                        border: { display: false }
+                    }
+                },
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#090a0f',
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyColor: '#e4e4e7',
+                        padding: 12,
+                        cornerRadius: 12,
+                        displayColors: false,
+                        borderColor: 'rgba(0,229,255,0.3)',
+                        borderWidth: 1
+                    }
+                }
+            }
+        });
+    }
+
+    if(ctxCategory) {
+        new Chart(ctxCategory, {
+            type: 'doughnut',
+            data: {
+                labels: {{ stats.categories.keys() | list | tojson }},
+                datasets: [{
+                    data: {{ stats.categories.values() | list | tojson }},
+                    backgroundColor: [
+                        '#00E5FF', '#a855f7', '#fbbf24', '#f43f5e', '#10b981', '#3b82f6'
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 10,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'bottom',
+                        labels: { color: '#a1a1aa', padding: 20, usePointStyle: true, font: { size: 11 } }
+                    },
+                    tooltip: {
+                        backgroundColor: '#090a0f',
+                        padding: 12,
+                        cornerRadius: 12,
+                        borderColor: 'rgba(255,255,255,0.1)',
+                        borderWidth: 1
+                    }
+                },
+                cutout: '78%'
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

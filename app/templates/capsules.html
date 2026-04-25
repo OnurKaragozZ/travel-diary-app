@@ -1,0 +1,522 @@
+{% extends "base.html" %}
+{% block title %}Zaman Kapsülleri — Gezi Defteri{% endblock %}
+
+{% block head %}
+<style>
+/* ══ CAPSULE PAGE ══════════════════════════════════════════════════ */
+.capsule-hero {
+    text-align: center;
+    padding: 48px 0 32px;
+}
+.capsule-hero-orb {
+    font-size: 5rem;
+    display: block;
+    margin-bottom: 16px;
+    animation: float 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(139,92,246,0.6));
+}
+@keyframes float {
+    0%,100% { transform: translateY(0) rotate(-3deg); }
+    50%      { transform: translateY(-14px) rotate(3deg); }
+}
+
+/* ── Create Form ───────────────────────────────────────────── */
+.create-box {
+    background: linear-gradient(135deg, rgba(139,92,246,0.07), rgba(59,130,246,0.04));
+    border: 1px dashed rgba(139,92,246,0.35);
+    border-radius: 24px;
+    padding: 36px;
+    margin-bottom: 48px;
+    animation: slideDown 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+@keyframes slideDown {
+    from { opacity:0; transform: translateY(-16px); }
+    to   { opacity:1; transform: translateY(0); }
+}
+.create-box h4 {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #c4b5fd;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.mood-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.mood-btn {
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    color: rgba(255,255,255,0.6);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.mood-btn:hover, .mood-btn.active {
+    border-color: #8b5cf6;
+    background: rgba(139,92,246,0.15);
+    color: #c4b5fd;
+}
+input[name="mood"] { display: none; }
+
+/* ── Section Headers ───────────────────────────────────────── */
+.section-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.section-label-line {
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+}
+
+/* ── Capsule Cards ─────────────────────────────────────────── */
+.cap-card {
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 24px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), box-shadow 0.3s, border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+}
+.cap-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at top left, rgba(139,92,246,0.08), transparent 60%);
+    pointer-events: none;
+}
+.cap-card:hover {
+    transform: translateY(-6px);
+}
+
+/* Locked card */
+.cap-locked {
+    background: linear-gradient(145deg, rgba(20,18,32,0.9), rgba(15,14,26,0.95));
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+}
+.cap-locked:hover {
+    border-color: rgba(139,92,246,0.3);
+    box-shadow: 0 16px 40px rgba(139,92,246,0.12);
+}
+.cap-locked::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(45deg, transparent, transparent 12px, rgba(255,255,255,0.012) 12px, rgba(255,255,255,0.012) 24px);
+    pointer-events: none;
+}
+.lock-emoji {
+    font-size: 2.8rem;
+    margin-bottom: 14px;
+    animation: float 3s ease-in-out infinite;
+    position: relative;
+    z-index: 1;
+}
+
+/* Unlocked card */
+.cap-unlocked {
+    background: linear-gradient(145deg, rgba(16,185,129,0.06), rgba(5,150,105,0.03));
+    border-color: rgba(16,185,129,0.15);
+    cursor: pointer;
+}
+.cap-unlocked:hover {
+    border-color: rgba(16,185,129,0.45);
+    box-shadow: 0 16px 48px rgba(16,185,129,0.14);
+}
+.unlock-emoji {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+}
+
+/* Progress bar */
+.cap-progress {
+    width: 100%;
+    height: 5px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 100px;
+    margin: 16px 0 8px;
+    overflow: hidden;
+}
+.cap-progress-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+    transition: width 0.8s ease;
+}
+
+/* Days remaining badge */
+.days-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(139,92,246,0.12);
+    border: 1px solid rgba(139,92,246,0.25);
+    color: #c4b5fd;
+    border-radius: 100px;
+    padding: 4px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+/* Mood pill */
+.mood-pill {
+    border-radius: 100px;
+    padding: 3px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.55);
+}
+
+/* ── Modal ─────────────────────────────────────────────────── */
+#capsuleViewModal .modal-content {
+    background: linear-gradient(145deg, #0f0c1a, #0d0d1a);
+    border: 1px solid rgba(139,92,246,0.35);
+    border-radius: 24px;
+    box-shadow: 0 0 100px rgba(139,92,246,0.2);
+}
+#capsuleViewModal .modal-header { border-bottom: 1px solid rgba(255,255,255,0.06); padding: 24px 28px 16px; }
+#capsuleViewModal .modal-footer { border-top: 1px solid rgba(255,255,255,0.06); padding: 16px 28px 24px; }
+#capsuleViewModal .modal-body   { padding: 20px 28px; }
+.capsule-letter {
+    font-family: 'Plus Jakarta Sans', serif;
+    font-size: 1.08rem;
+    line-height: 1.9;
+    color: #e2e8f0;
+    padding: 24px;
+    background: rgba(255,255,255,0.025);
+    border-radius: 14px;
+    border-left: 4px solid #8b5cf6;
+    white-space: pre-wrap;
+    font-style: italic;
+}
+
+/* ── Empty state ───────────────────────────────────────────── */
+.cap-empty {
+    text-align: center;
+    padding: 80px 20px;
+    border: 1px dashed rgba(255,255,255,0.07);
+    border-radius: 24px;
+}
+
+/* ── Pulse glow ────────────────────────────────────────────── */
+@keyframes pulse-glow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+    50%      { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+}
+.pulse-glow { animation: pulse-glow 2s infinite; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ─────────────────────────────────────────────────────── -->
+<div class="capsule-hero">
+    <span class="capsule-hero-orb">🔮</span>
+    <h1 class="fw-bold text-gradient-vi mb-2" style="font-size:2.4rem;">Zaman Kapsülleri</h1>
+    <p class="text-secondary fs-5 mb-4">Geleceğe mühürlü anılar bırak. Açılma zamanı gelene dek sır olarak kalsın.</p>
+    <button class="btn btn-primary-glow px-5 py-2 fw-bold"
+            data-bs-toggle="collapse" data-bs-target="#createCapsuleForm"
+            id="createToggleBtn">
+        ✦ Yeni Kapsül Mühürle
+    </button>
+</div>
+
+<!-- ── Create Form ──────────────────────────────────────────────── -->
+<div class="collapse mb-5" id="createCapsuleForm">
+    <div class="create-box">
+        <h4>🔒 Yeni Zaman Kapsülü</h4>
+        <form action="{{ url_for('capsules.create_capsule') }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="mood" id="moodInput" value="">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label text-muted small fw-bold text-uppercase" style="letter-spacing:.5px;">Kapsül Başlığı</label>
+                    <input type="text" name="title" class="form-control" placeholder="Örn: 5 Yıl Sonraki Bana" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-muted small fw-bold text-uppercase" style="letter-spacing:.5px;">Ne Zaman Açılacak?</label>
+                    <input type="datetime-local" name="unlock_at" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-muted small fw-bold text-uppercase" style="letter-spacing:.5px;">İlgili Şehir <span class="text-muted fw-normal">(İsteğe Bağlı)</span></label>
+                    <select name="city_id" class="form-select">
+                        <option value="">Şehir Seçin</option>
+                        {% for city in cities %}
+                            <option value="{{ city.id }}">{{ city.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-muted small fw-bold text-uppercase" style="letter-spacing:.5px;">Mühür Görseli <span class="text-muted fw-normal">(İsteğe Bağlı)</span></label>
+                    <input type="file" name="image" class="form-control" accept="image/*">
+                </div>
+                <div class="col-12">
+                    <label class="form-label text-muted small fw-bold text-uppercase" style="letter-spacing:.5px;">Ruh Hali</label>
+                    <div class="mood-grid">
+                        <button type="button" class="mood-btn" data-mood="happy">😊 Mutlu</button>
+                        <button type="button" class="mood-btn" data-mood="nostalgic">🌅 Nostaljik</button>
+                        <button type="button" class="mood-btn" data-mood="excited">🚀 Heyecanlı</button>
+                        <button type="button" class="mood-btn" data-mood="hopeful">🌟 Umutlu</button>
+                        <button type="button" class="mood-btn" data-mood="melancholic">🌧 Hüzünlü</button>
+                        <button type="button" class="mood-btn" data-mood="grateful">🙏 Minnettarlık</button>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label text-muted small fw-bold text-uppercase" style="letter-spacing:.5px;">Geleceğe Mesajın</label>
+                    <textarea name="message" class="form-control" rows="6"
+                        placeholder="Gelecekte bu kapsülü açtığında ne okumak istersin? Bu mesaj kilit açılana dek gizli kalacak..." required></textarea>
+                </div>
+                <div class="col-12 mt-2 d-flex justify-content-end gap-3">
+                    <button type="button" class="btn btn-glass" data-bs-toggle="collapse" data-bs-target="#createCapsuleForm">İptal</button>
+                    <button type="submit" class="btn btn-blue-glow px-5 fw-bold">Kapsülü Mühürle 🔒</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── Stats Row ────────────────────────────────────────────────── -->
+{% if total > 0 %}
+<div class="row g-3 mb-5">
+    <div class="col-4">
+        <div class="text-center p-3" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:16px;">
+            <div class="fw-bold text-white" style="font-size:2rem;">{{ total }}</div>
+            <div class="text-muted small">Toplam</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="text-center p-3" style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15);border-radius:16px;">
+            <div class="fw-bold text-gradient-vi" style="font-size:2rem;">{{ locked|length }}</div>
+            <div class="text-muted small">Kilitli</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="text-center p-3" style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:16px;">
+            <div class="fw-bold text-emerald" style="font-size:2rem;">{{ unlocked|length }}</div>
+            <div class="text-muted small">Açılmaya Hazır</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── Empty State ──────────────────────────────────────────────── -->
+{% if total == 0 %}
+<div class="cap-empty animate-fade-in">
+    <div style="font-size:4rem;margin-bottom:16px;">🔮</div>
+    <h3 class="text-white mb-2">Henüz Kapsül Yok</h3>
+    <p class="text-secondary">Geleceğe bir mesaj bırakmaya ne dersin? İlk kapsülünü mühürle!</p>
+</div>
+{% endif %}
+
+<!-- ── Unlocked ─────────────────────────────────────────────────── -->
+{% if unlocked %}
+<div class="section-label mb-4">
+    <span class="badge badge-emerald" style="font-size:.85rem;padding:6px 14px;">✨ Açılmaya Hazır ({{ unlocked|length }})</span>
+    <div class="section-label-line"></div>
+</div>
+<div class="row g-4 mb-5">
+    {% for cap in unlocked %}
+    <div class="col-lg-4 col-md-6">
+        <div class="cap-card cap-unlocked" onclick="openCapsule({{ cap.id }})" title="Kapsülü aç">
+            <div class="unlock-emoji">{% if cap.mood == 'happy' %}😊{% elif cap.mood == 'nostalgic' %}🌅{% elif cap.mood == 'excited' %}🚀{% elif cap.mood == 'hopeful' %}🌟{% elif cap.mood == 'melancholic' %}🌧{% elif cap.mood == 'grateful' %}🙏{% else %}✨{% endif %}</div>
+            <h5 class="text-white fw-bold mb-1">{{ cap.title }}</h5>
+            <div class="text-muted small mb-3">
+                {% if cap.city %}📍 {{ cap.city.name }} · {% endif %}Mühürlendi: {{ cap.created_at.strftime('%d.%m.%Y') }}
+            </div>
+            {% if cap.mood %}
+                <span class="mood-pill mb-3 d-inline-block">{{ cap.mood }}</span>
+            {% endif %}
+            <div class="mt-auto">
+                {% if cap.opened_at %}
+                    <span class="badge badge-blue">📖 Daha Önce Açıldı</span>
+                {% else %}
+                    <span class="badge badge-emerald pulse-glow">🎉 Hemen Aç!</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── Locked ────────────────────────────────────────────────────── -->
+{% if locked %}
+<div class="section-label mb-4">
+    <span class="badge badge-muted" style="font-size:.85rem;padding:6px 14px;">🔒 Zamanı Bekleyenler ({{ locked|length }})</span>
+    <div class="section-label-line"></div>
+</div>
+<div class="row g-4">
+    {% for cap in locked %}
+    <div class="col-lg-4 col-md-6">
+        <div class="cap-card cap-locked">
+            <div class="lock-emoji">🔒</div>
+            <div class="days-badge">⏳ {{ cap.days_remaining }} gün kaldı</div>
+            <h5 class="text-white fw-bold mb-1 position-relative" style="z-index:1;">{{ cap.title }}</h5>
+            <div class="text-muted small mb-2 position-relative" style="z-index:1;">
+                {% if cap.city %}📍 {{ cap.city.name }} · {% endif %}{{ cap.unlock_at.strftime('%d.%m.%Y') }} açılacak
+            </div>
+            {% if cap.mood %}
+                <span class="mood-pill mb-2 d-inline-block position-relative" style="z-index:1;">{{ cap.mood }}</span>
+            {% endif %}
+            <div class="cap-progress position-relative" style="z-index:1;">
+                <div class="cap-progress-fill" style="width:{{ cap.progress_percent }}%;"></div>
+            </div>
+            <div class="d-flex justify-content-between text-muted position-relative" style="font-size:.72rem;z-index:1;gap:4px;">
+                <span>{{ cap.created_at.strftime('%d.%m.%Y') }}</span>
+                <span class="fw-bold">{{ cap.progress_percent }}%</span>
+                <span>{{ cap.unlock_at.strftime('%d.%m.%Y') }}</span>
+            </div>
+            <form action="{{ url_for('capsules.delete_capsule', capsule_id=cap.id) }}" method="POST"
+                  class="mt-3 position-relative" style="z-index:1;"
+                  onsubmit="return confirm('Bu kapsülü zamanından önce yok etmek istediğine emin misin?');">
+                <button type="submit" class="btn btn-sm btn-danger-glass w-100">Mührü Boz ve Sil</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block modals %}
+<!-- ── Zaman Kapsülü Modal ──────────────────────────────────────── -->
+<div class="modal fade" id="capsuleViewModal" tabindex="-1"
+     aria-labelledby="cv-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width:680px;margin:auto;">
+    <div class="modal-content" style="background:linear-gradient(145deg,#0f0c1a,#0d0d1a);border:1px solid rgba(139,92,246,0.35);border-radius:24px;box-shadow:0 0 80px rgba(139,92,246,0.2);overflow:hidden;">
+
+      <!-- Header -->
+      <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.07);padding:20px 24px 14px;align-items:flex-start;">
+        <div style="flex:1;min-width:0;">
+          <h4 class="fw-bold mb-1" id="cv-title"
+              style="background:linear-gradient(90deg,#c4b5fd,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:1.3rem;line-height:1.3;">Kapsül Açılıyor...</h4>
+          <div class="d-flex gap-2 flex-wrap mt-2" id="cv-badges"></div>
+        </div>
+        <button type="button" class="btn-close btn-close-white flex-shrink-0"
+                data-bs-dismiss="modal" aria-label="Kapat"
+                style="margin-top:4px;"></button>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body" style="padding:20px 24px;">
+        <!-- Görsel: ortalanmış, max genişlik kısıtlı -->
+        <div id="cv-image-wrap" style="display:none;margin-bottom:20px;text-align:center;">
+          <img id="cv-image" src="" alt="Kapsül Görseli"
+               style="max-height:320px;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,0.5);display:inline-block;">
+        </div>
+        <!-- Mesaj -->
+        <div id="cv-message"
+             style="font-family:'Plus Jakarta Sans',serif;font-size:1rem;line-height:1.85;color:#e2e8f0;padding:20px 22px;background:rgba(255,255,255,0.02);border-radius:14px;border-left:4px solid #8b5cf6;white-space:pre-wrap;font-style:italic;"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.07);padding:14px 24px 20px;justify-content:space-between;">
+        <button id="cv-delete-btn" type="button"
+                style="background:rgba(239,68,68,0.08);color:#f87171;border:1px solid rgba(239,68,68,0.3);padding:9px 20px;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;transition:background .2s;"
+                onmouseover="this.style.background='rgba(239,68,68,0.2)';"
+                onmouseout="this.style.background='rgba(239,68,68,0.08);'">
+          🗑 Kapsülü Yok Et
+        </button>
+        <button type="button" data-bs-dismiss="modal"
+                style="background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.8);border:1px solid rgba(255,255,255,0.12);padding:9px 24px;border-radius:10px;font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s;"
+                onmouseover="this.style.background='rgba(255,255,255,0.12)'"
+                onmouseout="this.style.background='rgba(255,255,255,0.06)'">
+          Kapat
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+var _capsuleModal = null;
+var _currentCapsuleId = null;
+
+function getCapsuleModal() {
+    if (!_capsuleModal) {
+        var el = document.getElementById('capsuleViewModal');
+        if (!el) return null;
+        _capsuleModal = new bootstrap.Modal(el, { backdrop: true, keyboard: true });
+    }
+    return _capsuleModal;
+}
+
+document.querySelectorAll('.mood-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.mood-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var inp = document.getElementById('moodInput');
+        if (inp) inp.value = btn.dataset.mood;
+    });
+});
+
+window.openCapsule = function(id) {
+    _currentCapsuleId = id;
+    fetch('/capsules/' + id + '/open-ajax')
+        .then(function(res) {
+            if (!res.ok) return res.json().then(function(d) { return Promise.reject(d.error || 'Acılamadı.'); });
+            return res.json();
+        })
+        .then(function(data) {
+            if (!data.ok) { alert(data.error || 'Kapsul acılamadı.'); return; }
+            document.getElementById('cv-title').textContent   = data.title;
+            document.getElementById('cv-message').textContent = data.message;
+            var b = document.getElementById('cv-badges');
+            b.innerHTML = '';
+            if (data.city)       b.innerHTML += '<span class="badge badge-blue"    style="font-size:.78rem;">📍 ' + data.city       + '</span>';
+            if (data.mood)       b.innerHTML += '<span class="badge badge-muted"   style="font-size:.78rem;">'    + data.mood        + '</span>';
+            if (data.created_at) b.innerHTML += '<span class="badge badge-muted"   style="font-size:.78rem;">📅 ' + data.created_at  + '</span>';
+            if (data.unlock_at)  b.innerHTML += '<span class="badge badge-emerald" style="font-size:.78rem;">🔓 ' + data.unlock_at   + '</span>';
+            var wrap = document.getElementById('cv-image-wrap');
+            var img  = document.getElementById('cv-image');
+            if (data.image_url) { img.src = data.image_url; wrap.style.display = 'block'; }
+            else                { wrap.style.display = 'none'; }
+            var m = getCapsuleModal();
+            if (m) m.show();
+        })
+        .catch(function(err) { alert('Hata: ' + err); });
+};
+
+var deleteBtn = document.getElementById('cv-delete-btn');
+if (deleteBtn) {
+    deleteBtn.addEventListener('click', function() {
+        if (!_currentCapsuleId) return;
+        if (!confirm('Bu kapsülü kalıcı olarak silmek istediğine emin misin?')) return;
+        fetch('/capsules/' + _currentCapsuleId + '/delete', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function() {
+            var m = getCapsuleModal(); if (m) m.hide();
+            setTimeout(function() { window.location.reload(); }, 400);
+        })
+        .catch(function() {
+            var m = getCapsuleModal(); if (m) m.hide();
+            setTimeout(function() { window.location.reload(); }, 400);
+        });
+    });
+}
+
+});
+</script>
+{% endblock %}

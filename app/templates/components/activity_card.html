@@ -1,0 +1,74 @@
+<!-- Activity Card Component -->
+<div class="entry-card" id="activity-{{ activity.id }}">
+
+    <!-- Image -->
+    {% if activity.image_filename %}
+    <div class="card-img-wrapper">
+        <img src="{{ url_for('static', filename='uploads/' + activity.image_filename) }}"
+             alt="{{ activity.name }}">
+        <div class="card-img-overlay-gradient"></div>
+    </div>
+    {% else %}
+    <div class="no-img-placeholder">🍽️</div>
+    {% endif %}
+
+    <!-- Body -->
+    <div class="p-4">
+
+        <!-- Title + Badge -->
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+            <h5 class="text-white fw-bold mb-0" style="font-size:1rem;line-height:1.3;">
+                {{ activity.name }}
+            </h5>
+            {% if activity.category %}
+            <span class="badge-pill badge-blue flex-shrink-0" style="font-size:0.7rem;">{{ activity.category }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Rating + Price -->
+        <div class="d-flex align-items-center justify-content-between p-3 mb-3"
+             style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:12px;">
+            <span class="text-warning lh-1" style="font-size:1.1rem;">
+                {{ activity.rating | format_rating }}
+            </span>
+            {% if activity.price_range %}
+            <span class="badge-pill badge-emerald" style="font-size:0.72rem;">{{ activity.price_range }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Note -->
+        {% if activity.note %}
+        <p class="text-muted mb-3 lh-lg" style="font-size:0.88rem;">
+            <i>"{{ activity.note }}"</i>
+        </p>
+        {% endif %}
+
+        <!-- Action Buttons -->
+        <div class="d-flex gap-2 pt-2" style="border-top:1px solid rgba(255,255,255,0.06);">
+            <!-- Edit -->
+            <button type="button"
+                    class="btn btn-glass btn-sm flex-grow-1 py-2"
+                    style="font-size:0.8rem;"
+                    onclick="openEditModal('activity', {{ activity.id }},
+                        '{{ activity.name | e }}',
+                        '{{ activity.category or '' | e }}',
+                        {{ activity.rating or 'null' }},
+                        '{{ activity.price_range or '' | e }}',
+                        '{{ activity.note or '' | replace("'", "\\'") | replace('\n', '\\n') }}',
+                        '{{ url_for('entries.edit_activity', activity_id=activity.id) }}'
+                    )">
+                ✏️ Düzenle
+            </button>
+            <!-- Delete -->
+            <form action="{{ url_for('entries.delete_activity_view', activity_id=activity.id) }}"
+                  method="POST"
+                  onsubmit="return confirm('Bu aktiviteyi silmek istediğine emin misin?')">
+                <button type="submit" class="btn btn-danger-glass btn-sm px-3 py-2"
+                        style="font-size:0.8rem;">
+                    🗑️
+                </button>
+            </form>
+        </div>
+
+    </div>
+</div>

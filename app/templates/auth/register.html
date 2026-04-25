@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Kayıt Ol — Gezi Defteri{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+
+        <!-- Icon -->
+        <div class="auth-icon">🚀</div>
+
+        <!-- Heading -->
+        <div class="text-center mb-5">
+            <h1 class="text-white fw-bold mb-2" style="font-size:1.8rem;letter-spacing:-0.5px;">Yeni Macera Başlat</h1>
+            <p class="text-muted mb-0" style="font-size:0.9rem;">Kendi gezi haritanı oluşturmak için ücretsiz katıl.</p>
+        </div>
+
+        <!-- Form -->
+        <form method="POST" class="d-flex flex-column gap-4">
+
+            <div>
+                <label for="username" class="section-label d-block mb-2">Kullanıcı Adı</label>
+                <input type="text" id="username" name="username" required
+                       class="form-control py-3 px-4"
+                       placeholder="gezgindunya"
+                       autocomplete="username">
+            </div>
+
+            <div>
+                <label for="email" class="section-label d-block mb-2">E-Posta Adresi</label>
+                <input type="email" id="email" name="email" required
+                       class="form-control py-3 px-4"
+                       placeholder="kullanici@gezi.com"
+                       autocomplete="email">
+            </div>
+
+            <div>
+                <label for="password" class="section-label d-block mb-2">Şifre</label>
+                <input type="password" id="password" name="password" required
+                       class="form-control py-3 px-4"
+                       placeholder="••••••••"
+                       autocomplete="new-password">
+            </div>
+
+            <p class="text-muted mb-0" style="font-size:0.8rem;line-height:1.5;">
+                Kayıt olarak <a href="#" class="text-decoration-none" style="color:var(--accent-blue);">kullanım koşullarını</a> kabul etmiş sayılırsınız.
+            </p>
+
+            <button type="submit" class="btn btn-blue-glow w-100 py-3 rounded-pill fw-bold" style="font-size:0.95rem;letter-spacing:0.5px;">
+                HESABINI OLUŞTUR ➔
+            </button>
+
+        </form>
+
+        <!-- Divider -->
+        <div class="divider"></div>
+
+        <!-- Login link -->
+        <p class="text-center text-muted mb-0" style="font-size:0.9rem;">
+            Zaten üye misin?
+            <a href="{{ url_for('auth.login') }}" class="fw-bold text-decoration-none ms-1"
+               style="color:var(--accent-emerald);">Giriş Yap →</a>
+        </p>
+
+    </div>
+</div>
+{% endblock %}
